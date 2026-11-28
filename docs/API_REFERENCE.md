@@ -10,7 +10,16 @@ Las entradas inválidas reciben `400` con detalle de validación. Se devuelve `4
 {"nombre":"Ecógrafo portátil","marca":"Samsung","ubicacion":"Imagenología"}
 ```
 
-`nombre` es obligatorio; marca, ubicación y `cmms_equipment_id` son opcionales. Responde con categoría, confianza, código EMDN terminal verificado o estado pendiente, clase MDR, criticidad, código interno y `semaforo`. Sus niveles son verde (≥ 0.90), amarillo (≥ 0.70) y rojo (< 0.70); amarillo y rojo requieren revisión.
+`nombre` es obligatorio; marca, ubicación, `cmms_equipment_id` y `activo_id` son opcionales. Responde con categoría, confianza, código EMDN terminal verificado o estado pendiente, clase MDR, criticidad, código interno y `semaforo`. Sus niveles son verde (≥ 0.90), amarillo (≥ 0.70) y rojo (< 0.70); amarillo y rojo requieren revisión. También devuelve `identificador_canonico`, `activo_id`, `qr_url` y `qr_base64` (PNG 300 × 300, sin prefijo data URI). Si no se proporciona un `activo_id` real, se genera uno temporal con formato `TEMP-{timestamp}`. El identificador canónico combina EMDN, categoría, ubicación y activo.
+
+El QR apunta a `https://cmms.tu-hospital.com/ot/nuevo?activo={activo_id}`. Cambia el dominio de ejemplo por el CMMS institucional antes de desplegarlo.
+
+### Descargas QR y etiqueta
+
+- `GET /api/v1/qr/png?identificador={identificador_canonico}` descarga el QR como PNG 300 × 300.
+- `GET /api/v1/qr/pdf?identificador={identificador_canonico}&tamano=compacto` descarga la etiqueta compacta PDF de 6 × 4 cm. `tamano=grande` genera la etiqueta completa de 10 × 15 cm.
+- `GET /api/v1/etiqueta?identificador={identificador_canonico}` conserva la previsualización PDF; admite `tamano=compacto|grande`.
+- `GET /api/v1/etiqueta/preview?identificador={identificador_canonico}` devuelve los datos de previsualización en JSON.
 
 Las reglas maestras configuradas en `data/rules/reglas_maestras.json` se aplican antes del modelo NLP. Un código definido por una regla se devuelve directamente solo si el catálogo EMDN local lo reconoce como terminal; los códigos no terminales nunca se devuelven como verificados.
 

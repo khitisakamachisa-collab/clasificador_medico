@@ -550,6 +550,9 @@ def classify_equipment(
         "emdn_term": emdn_name,
         "emdn_name": emdn_name,
         "emdn_verified": emdn_verified,
+        "requiere_desambiguacion": (
+            flat.get(emdn_code, {}).get("terminal_level") != "YES"
+        ),
         "emdn_candidates": emdn_candidates,
         "mdr_class": mdr_class,
         "confidence": round(confidence, 4),

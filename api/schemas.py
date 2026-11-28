@@ -14,6 +14,7 @@ class ClassificationRequest(BaseModel):
     marca: str | None = Field(default=None, max_length=200)
     ubicacion: str | None = Field(default=None, max_length=200)
     cmms_equipment_id: str | None = Field(default=None, max_length=200)
+    activo_id: str | None = Field(default=None, max_length=200)
 
     @field_validator("nombre")
     @classmethod
@@ -21,6 +22,16 @@ class ClassificationRequest(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("El nombre del equipo no puede estar vacío.")
+        return value
+
+    @field_validator("activo_id")
+    @classmethod
+    def activo_id_no_vacio(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("El identificador del activo no puede estar vacío.")
         return value
 
 

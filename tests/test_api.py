@@ -1,6 +1,8 @@
+import base64
 import json
 import re
 import sqlite3
+import struct
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -16,6 +18,115 @@ from src import corrections
 from src.utils import CATEGORÍAS, MODELS_DIR
 
 ADMIN_HEADERS = {"X-Admin-Key": "test-admin-key", "X-Admin-User": "test-admin"}
+
+
+def test_label_preview_pdf_and_simulated_assets(client):
+    identificador = "Z12030202-MON01-UCI-BIO-2026-0456"
+
+    preview = client.get(
+        "/api/v1/etiqueta/preview",
+        params={"identificador": identificador},
+    )
+    assert preview.status_code == 200
+    assert preview.json()["identificador_canonico"] == identificador
+    assert preview.json()["nombre_equipo"] == "Monitor de signos vitales"
+
+    pdf = client.get(
+        "/api/v1/etiqueta",
+        params={"identificador": identificador},
+    )
+    assert pdf.status_code == 200
+    assert pdf.headers["content-type"].startswith("application/pdf")
+    assert pdf.content.startswith(b"%PDF")
+
+    compacto = client.get(
+        "/api/v1/etiqueta",
+        params={"identificador": identificador, "tamano": "compacto"},
+    )
+    assert compacto.status_code == 200
+    assert b"cmms.tu-hospital.com" in compacto.content
+    assert b"activo=BIO-2026-0456" in compacto.content
+    compacto_page = re.search(
+        rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",
+        compacto.content,
+    )
+    assert compacto_page
+    assert float(compacto_page.group(1)) == pytest.approx(60 * 72 / 25.4, abs=0.1)
+    assert float(compacto_page.group(2)) == pytest.approx(40 * 72 / 25.4, abs=0.1)
+
+    grande_page = re.search(
+        rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",
+        pdf.content,
+    )
+    assert grande_page
+    assert float(grande_page.group(1)) == pytest.approx(100 * 72 / 25.4, abs=0.1)
+    assert float(grande_page.group(2)) == pytest.approx(150 * 72 / 25.4, abs=0.1)
+
+    tamano_invalido = client.get(
+        "/api/v1/etiqueta",
+        params={"identificador": identificador, "tamano": "mini"},
+    )
+    assert tamano_invalido.status_code == 400
+
+    equipos = client.get("/api/v1/etiqueta/equipos")
+    assert equipos.status_code == 200
+    assert len(equipos.json()) == 10
+
+
+def test_classification_returns_temporary_qr_and_downloads(client):
+    response = client.post(
+        "/api/v1/clasificar",
+        json={"nombre": "Monitor de signos vitales", "ubicacion": "UCI"},
+    )
+    assert response.status_code == 200
+    result = response.json()
+    identificador = result["identificador_canonico"]
+    assert re.fullmatch(r"[A-Z0-9]+-[A-Z0-9]+-UCI-TEMP-\d{20}", identificador)
+    assert result["qr_url"] == (
+        "https://cmms.tu-hospital.com/ot/nuevo?activo=" + result["activo_id"]
+    )
+    png = base64.b64decode(result["qr_base64"], validate=True)
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", png[16:24]) == (300, 300)
+    assert isinstance(result["requiere_desambiguacion"], bool)
+
+    qr_download = client.get(
+        "/api/v1/qr/png",
+        params={"identificador": identificador},
+    )
+    assert qr_download.status_code == 200
+    assert qr_download.headers["content-type"] == "image/png"
+    assert qr_download.headers["content-disposition"].startswith("attachment;")
+    assert f'filename="qr_{identificador}.png"' in qr_download.headers["content-disposition"]
+    assert struct.unpack(">II", qr_download.content[16:24]) == (300, 300)
+
+    pdf_download = client.get(
+        "/api/v1/qr/pdf",
+        params={"identificador": identificador, "tamano": "compacto"},
+    )
+    assert pdf_download.status_code == 200
+    assert pdf_download.headers["content-type"] == "application/pdf"
+    assert pdf_download.headers["content-disposition"].startswith("attachment;")
+    page = re.search(
+        rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",
+        pdf_download.content,
+    )
+    assert page
+    assert float(page.group(1)) == pytest.approx(60 * 72 / 25.4, abs=0.1)
+    assert float(page.group(2)) == pytest.approx(40 * 72 / 25.4, abs=0.1)
+
+    equipo_registrado = client.post(
+        "/api/v1/clasificar",
+        json={
+            "nombre": "Monitor de signos vitales",
+            "ubicacion": "UCI",
+            "activo_id": "BIO-2026-0456",
+        },
+    )
+    assert equipo_registrado.status_code == 200
+    assert equipo_registrado.json()["identificador_canonico"].endswith(
+        "-BIO-2026-0456"
+    )
 
 
 @pytest.fixture

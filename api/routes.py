@@ -8,10 +8,11 @@ import re
 import secrets
 import unicodedata
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi.responses import Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.classifier import classify_equipment, obtener_semaforo
@@ -36,6 +37,12 @@ from src.criticality_store import (
     reporte_distribucion,
 )
 from src.emdn_importer import buscar_emdn, load_emdn_database
+from src.etiqueta_generator import (
+    construir_url_qr,
+    generar_etiqueta,
+    generar_qr_base64,
+    generar_qr_png,
+)
 from src.rules_dictionary import EMDN_ADDITIONAL_CATEGORY_PREFIXES, EMDN_PREFIXES
 from src.trainer import re_entrenar
 from src.utils import CATEGORÍAS, CATEGORY_KEYWORDS
@@ -54,6 +61,92 @@ from .schemas import (
 )
 
 router = APIRouter()
+_EQUIPOS_SIMULADOS_PATH = Config.DATA_DIR / "raw" / "equipos_simulados.json"
+
+
+def _cargar_equipos_etiqueta() -> list[dict[str, Any]]:
+    """Carga la base simulada utilizada por el selector de etiquetas."""
+    if not _EQUIPOS_SIMULADOS_PATH.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="La base simulada de equipos no está disponible.",
+        )
+    with _EQUIPOS_SIMULADOS_PATH.open("r", encoding="utf-8") as file:
+        equipos = json.load(file)
+    if not isinstance(equipos, list):
+        raise HTTPException(status_code=500, detail="Datos simulados inválidos.")
+    return equipos
+
+
+def _obtener_datos_etiqueta(identificador: str) -> dict[str, Any]:
+    """Resuelve equipos de demostración o reconstruye sus datos desde el ID canónico."""
+    for equipo in _cargar_equipos_etiqueta():
+        if equipo.get("identificador_canonico") == identificador:
+            return equipo
+
+    segmentos = identificador.split("-", 3)
+    if len(segmentos) != 4 or any(not segmento for segmento in segmentos):
+        raise HTTPException(status_code=404, detail="No se encontró el equipo solicitado.")
+
+    codigo_emdn, categoria, ubicacion, activo_id = segmentos
+    if activo_id.startswith("TEMP-") and not activo_id[5:].isdigit():
+        raise HTTPException(status_code=404, detail="No se encontró el equipo solicitado.")
+    return {
+        "identificador_canonico": identificador,
+        "activo_id": activo_id,
+        "nombre_equipo": "Equipo médico clasificado",
+        "marca": "",
+        "modelo": "",
+        "numero_serie": "",
+        "ubicacion_fisica": ubicacion,
+        "categoria_propia": categoria,
+        "codigo_emdn": codigo_emdn,
+        "descripcion_emdn": "",
+        "clase_mdr": "",
+        "criticidad": {"indice": 0, "nivel": "BAJA"},
+        "proximo_mantenimiento": "",
+        "compartir_metadatos": False,
+    }
+
+
+def _segmento_canonico(valor: str | None, fallback: str) -> str:
+    """Normaliza componentes para mantener una sola separación por guiones."""
+    texto = unicodedata.normalize("NFKD", valor or "")
+    texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
+    segmento = re.sub(r"[^A-Za-z0-9]", "", texto).upper()
+    return segmento or fallback
+
+
+def _agregar_identificacion_qr(
+    resultado: dict[str, Any], payload: ClassificationRequest
+) -> dict[str, Any]:
+    """Añade identificador canónico y QR de alta resolución al resultado."""
+    activo_id = payload.activo_id
+    if not activo_id:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
+        activo_id = f"TEMP-{timestamp}"
+    else:
+        activo_id = re.sub(r"[^A-Za-z0-9_-]", "", activo_id)
+        if not activo_id:
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
+            activo_id = f"TEMP-{timestamp}"
+
+    emdn = _segmento_canonico(resultado.get("emdn_code"), "PENDIENTE")
+    categoria = _segmento_canonico(resultado.get("categoria_propia"), "SINCATEGORIA")
+    ubicacion = _segmento_canonico(payload.ubicacion, "SINUBICACION")
+    identificador = f"{emdn}-{categoria}-{ubicacion}-{activo_id}"
+    qr_url = construir_url_qr(activo_id)
+    resultado.update(
+        {
+            "activo_id": activo_id,
+            "identificador_canonico": identificador,
+            "qr_url": qr_url,
+            "qr_base64": generar_qr_base64(qr_url),
+        }
+    )
+    return resultado
+
+
 # Estos términos representan complementos con clase MDR variable o heredada.
 _EMDN_VARIABLE_MDR_TERMS = re.compile(
     r"\b(?:ACCESSORIES|CONSUMABLES|SOFTWARE|OTHER|PARTS|COMPONENTS)\b",
@@ -334,7 +427,7 @@ def clasificar(payload: ClassificationRequest):
     _apply_equipment_criticality(
         result, payload.cmms_equipment_id, payload.nombre, payload.ubicacion
     )
-    return result
+    return _agregar_identificacion_qr(result, payload)
 
 
 @router.post("/recalcular")
@@ -359,6 +452,7 @@ def recalcular(payload: RecalculateRequest, request: Request):
     )
     result["validacion_correccion"] = validation
     result["metodo"] = "CORRECCION_MANUAL"
+    _agregar_identificacion_qr(result, payload)
     if validation["validaciones"]["semantica_valida"]:
         result["confidence"] = 0.95
         result["semaforo"] = obtener_semaforo(result["confidence"])
@@ -624,6 +718,89 @@ def batch_clasificar(payload: BatchClassificationRequest):
         )
         results.append(result)
     return {"total": len(results), "resultados": results}
+
+
+@router.get("/etiqueta/equipos")
+def listar_equipos_etiqueta():
+    """Lista los equipos disponibles para previsualizar y generar etiquetas."""
+    return _cargar_equipos_etiqueta()
+
+
+@router.get("/etiqueta/preview")
+def previsualizar_etiqueta(identificador: str = Query(..., min_length=1)):
+    """Devuelve los datos que se mostrarán en la etiqueta."""
+    return _obtener_datos_etiqueta(identificador.strip())
+
+
+def _respuesta_pdf_etiqueta(
+    equipo: dict[str, Any], tamano: str, descarga: bool
+) -> Response:
+    pdf = generar_etiqueta(equipo, tamano=tamano)
+    activo = re.sub(r"[^A-Za-z0-9_-]+", "-", equipo["activo_id"])
+    disposicion = "attachment" if descarga else "inline"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disposicion}; filename="etiqueta-{activo}.pdf"'
+        },
+    )
+
+
+@router.get("/etiqueta")
+def descargar_etiqueta(
+    identificador: str = Query(..., min_length=1),
+    tamano: str = Query(default="grande", pattern="^(compacto|grande)$"),
+):
+    """Genera y descarga un PDF para un activo registrado o temporal."""
+    equipo = _obtener_datos_etiqueta(identificador.strip())
+    return _respuesta_pdf_etiqueta(equipo, tamano, descarga=False)
+
+
+@router.get("/qr/png")
+def descargar_qr_png(identificador: str = Query(..., min_length=1, max_length=300)):
+    """Descarga el QR del activo como PNG de 300 x 300 píxeles."""
+    equipo = _obtener_datos_etiqueta(identificador.strip())
+    png = generar_qr_png(construir_url_qr(equipo["activo_id"]))
+    nombre_seguro = re.sub(r"[^A-Za-z0-9_-]", "_", identificador)[:180]
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={
+            "Content-Disposition": f'attachment; filename="qr_{nombre_seguro}.png"'
+        },
+    )
+
+
+@router.get("/qr/pdf")
+def descargar_qr_pdf(
+    identificador: str = Query(..., min_length=1, max_length=300),
+    tamano: str = Query(default="compacto", pattern="^(compacto|grande)$"),
+):
+    """Descarga una etiqueta PDF asociada al identificador canónico."""
+    equipo = _obtener_datos_etiqueta(identificador.strip())
+    return _respuesta_pdf_etiqueta(equipo, tamano, descarga=True)
+
+
+@router.post("/etiqueta")
+def crear_etiqueta(payload: dict[str, Any]):
+    """Genera una etiqueta desde datos JSON enviados por el cliente."""
+    if not payload.get("identificador_canonico"):
+        raise HTTPException(status_code=422, detail="El identificador canónico es obligatorio.")
+    try:
+        pdf = generar_etiqueta(payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    activo = re.sub(
+        r"[^A-Za-z0-9_-]+",
+        "-",
+        str(payload.get("activo_id") or payload["identificador_canonico"]),
+    )
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="etiqueta-{activo}.pdf"'},
+    )
 
 
 @router.get("/categorias")
