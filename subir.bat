@@ -17,7 +17,7 @@ git add .
 echo ==============================
 echo 3. Creando commit...
 echo ==============================
-git commit -m "docs: Agregar metodologia de tesis con pipeline anti-alucinaciones, evolucion NLP v1-v4 y arquitectura hibrida"
+git commit -m "fix: agregar qr_code_2 al link de Google Fonts para renderizar ícono en menú"
 
 echo ==============================
 echo 4. Subiendo a GitHub...
