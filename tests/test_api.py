@@ -3,10 +3,13 @@ import json
 import re
 import sqlite3
 import struct
+from io import BytesIO
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas
 
 from api import main as api_main
 from api import routes
@@ -14,10 +17,41 @@ from api.main import app
 from src import code_generator
 from src.config import Config
 from src.criticality import obtener_valores_por_defecto
+from src.etiqueta_generator import _lineas_identificador, _texto_pdf
 from src import corrections
 from src.utils import CATEGORÍAS, MODELS_DIR
 
 ADMIN_HEADERS = {"X-Admin-Key": "test-admin-key", "X-Admin-User": "test-admin"}
+
+
+def test_static_assets_are_served_locally(client):
+    icon_css = client.get("/static/css/material-symbols.css")
+    typography_css = client.get("/static/css/typography.css")
+    chart_js = client.get("/static/js/chart.min.js")
+    icon_font = client.get("/static/fonts/MaterialSymbolsOutlined.woff2")
+
+    assert icon_css.status_code == typography_css.status_code == 200
+    assert chart_js.status_code == icon_font.status_code == 200
+    assert b"Material Symbols Outlined" in icon_css.content
+    assert b"DM Sans" in typography_css.content
+    assert b"Chart.js v4.4.7" in chart_js.content[:512]
+    assert chart_js.content.startswith(b"/**")
+    assert icon_font.content.startswith(b"wOF2")
+    assert len(chart_js.content) < 250 * 1024
+    assert len(icon_font.content) < 600 * 1024
+
+
+def test_compact_temp_identifier_and_pdf_text_are_ascii_and_fit():
+    identificador = "Z11040103-IMG03-IMAGENOLOGIA-TEMP-20261128220234360030"
+    buffer = BytesIO()
+    etiqueta = canvas.Canvas(buffer, pagesize=(60 * mm, 40 * mm))
+
+    lineas, tamano = _lineas_identificador(etiqueta, identificador, 54 * mm)
+
+    assert tamano in (5, 7)
+    assert len(lineas) >= 2
+    assert all(etiqueta.stringWidth(linea, "Courier", tamano) <= 54 * mm for linea in lineas)
+    assert _texto_pdf("Electrobisturí – equipo médico") == "Electrobisturi - equipo medico"
 
 
 def test_label_preview_pdf_and_simulated_assets(client):

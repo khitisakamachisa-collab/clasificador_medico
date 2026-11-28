@@ -1,0 +1,9 @@
+Material Symbols Outlined: Google, bajo licencia Apache License 2.0.
+DM Sans y Manrope: Google Fonts, bajo licencia SIL Open Font License 1.1.
+Chart.js: Copyright OpenJS Foundation and contributors, licencia MIT
+(el aviso de licencia se conserva en chart.min.js).
+
+Fuentes oficiales:
+https://github.com/google/material-design-icons
+https://github.com/google/fonts
+https://github.com/chartjs/Chart.js

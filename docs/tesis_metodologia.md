@@ -173,6 +173,10 @@ La orientación a clínicas, importadores y hospitales pequeños define el conte
 
 No se debe afirmar que el error del NLP “nunca impacta” un inventario: esto depende de controles de implementación, flujos de aprobación y supervisión que deben probarse en cada institución.
 
+### 8.X Operación offline y contexto boliviano
+
+El frontend auto-aloja las dependencias visuales (Material Symbols, DM Sans, Manrope y Chart.js) para funcionar sin conexión a internet y conservar la tipografía y los gráficos de la interfaz. Esta decisión responde a la realidad operativa de clínicas e importadores en Bolivia, donde la conectividad puede ser intermitente. El backend usa FastAPI, modelos de clasificación almacenados localmente y el catálogo Excel EMDN local; los artefactos requeridos deben estar instalados antes de operar sin conexión. Esta implementación no depende de Ollama.
+
 ---
 
 ## 9. Limitaciones, ética y trabajo futuro

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 from io import BytesIO
+import textwrap
+import unicodedata
 from typing import Any
 from urllib.parse import urlencode
 
@@ -26,6 +28,40 @@ def _texto(valor: Any, fallback: str = "-") -> str:
         return fallback
     texto = str(valor).strip()
     return texto if texto else fallback
+
+
+def _texto_pdf(valor: Any, fallback: str = "-") -> str:
+    """Reduce los textos impresos a ASCII compatible con las fuentes PDF base."""
+    texto = _texto(valor, fallback)
+    texto = texto.replace("–", "-").replace("—", "-").replace("·", "-")
+    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
+
+
+def _lineas_identificador(
+    etiqueta: canvas.Canvas, identificador: str, ancho_maximo: float
+) -> tuple[list[str], int]:
+    """Ajusta IDs largos en varias líneas y reduce a 5 pt solo si hace falta."""
+    segmentos = identificador.split("-")
+    lineas = (
+        ["-".join(segmentos[:3]), "-".join(segmentos[3:])]
+        if len(segmentos) > 2
+        else [identificador]
+    )
+    tamano = 7
+    if any(etiqueta.stringWidth(linea, "Courier", tamano) > ancho_maximo for linea in lineas):
+        tamano = 5
+    if any(etiqueta.stringWidth(linea, "Courier", tamano) > ancho_maximo for linea in lineas):
+        ancho_caracteres = max(
+            1,
+            int(ancho_maximo / etiqueta.stringWidth("0", "Courier", tamano)),
+        )
+        lineas = textwrap.wrap(
+            identificador,
+            width=ancho_caracteres,
+            break_long_words=True,
+            break_on_hyphens=False,
+        )
+    return lineas, tamano
 
 
 def construir_url_qr(activo_id: str) -> str:
@@ -116,18 +152,19 @@ def _dibujar_etiqueta_compacta(
         mask="auto",
     )
 
-    identificador = _texto(datos_equipo.get("identificador_canonico"))
-    segmentos = identificador.split("-")
-    if len(segmentos) > 2:
-        lineas_id = ("-".join(segmentos[:3]), "-".join(segmentos[3:]))
-    else:
-        lineas_id = (identificador,)
+    identificador = _texto_pdf(datos_equipo.get("identificador_canonico"))
+    ancho_texto = ancho - 2 * margen
+    lineas_id, tamano_id = _lineas_identificador(etiqueta, identificador, ancho_texto)
     etiqueta.setFillColor(colors.HexColor("#17233b"))
-    etiqueta.setFont("Courier", 7)
+    etiqueta.setFont("Courier", tamano_id)
     for indice, linea in enumerate(lineas_id):
-        etiqueta.drawCentredString(ancho / 2, 13 * mm - indice * 3 * mm, linea)
+        etiqueta.drawCentredString(
+            ancho / 2,
+            13 * mm - indice * (tamano_id * 0.45 * mm),
+            linea,
+        )
 
-    nombre = _texto(datos_equipo.get("nombre_equipo"), "")
+    nombre = _texto_pdf(datos_equipo.get("nombre_equipo"), "")
     if nombre:
         etiqueta.setFont("Helvetica", 6)
         ancho_maximo = ancho - 2 * margen
@@ -147,7 +184,7 @@ def _dibujar_etiqueta_grande(
     margen = 8 * mm
     criticidad = datos_equipo.get("criticidad") or {}
     indice = float(criticidad.get("indice") or 0)
-    nivel = _texto(criticidad.get("nivel"), "SIN DATOS").upper()
+    nivel = _texto_pdf(criticidad.get("nivel"), "SIN DATOS").upper()
     if nivel in ("ALTA", "CRITICA", "CRÍTICA") or indice >= 4:
         color_criticidad = colors.HexColor("#c62828")
     elif nivel in ("MEDIA", "MODERADA") or indice >= 2.5:
@@ -169,23 +206,23 @@ def _dibujar_etiqueta_grande(
 
     etiqueta.setFillColor(colors.HexColor("#17233b"))
     etiqueta.setFont("Helvetica-Bold", 12)
-    etiqueta.drawRightString(ancho - margen - 4 * mm, alto - 15 * mm, "ACTIVO MÉDICO")
+    etiqueta.drawRightString(ancho - margen - 4 * mm, alto - 15 * mm, "ACTIVO MEDICO")
     etiqueta.setFont("Helvetica", 8)
-    etiqueta.drawRightString(ancho - margen - 4 * mm, alto - 21 * mm, f"Activo: {_texto(datos_equipo.get('activo_id'))}")
+    etiqueta.drawRightString(ancho - margen - 4 * mm, alto - 21 * mm, f"Activo: {_texto_pdf(datos_equipo.get('activo_id'))}")
 
     y = alto - 33 * mm
     etiqueta.setFont("Helvetica-Bold", 12)
-    etiqueta.drawString(margen + 4 * mm, y, _texto(datos_equipo.get("identificador_canonico")))
+    etiqueta.drawString(margen + 4 * mm, y, _texto_pdf(datos_equipo.get("identificador_canonico")))
     y -= 9 * mm
 
     etiqueta.setFont("Helvetica-Bold", 16)
-    etiqueta.drawString(margen + 4 * mm, y, _texto(datos_equipo.get("nombre_equipo"))[:42])
+    etiqueta.drawString(margen + 4 * mm, y, _texto_pdf(datos_equipo.get("nombre_equipo"))[:42])
     y -= 7 * mm
     etiqueta.setFont("Helvetica", 9)
     etiqueta.drawString(
         margen + 4 * mm,
         y,
-        f"{_texto(datos_equipo.get('marca'))}  |  {_texto(datos_equipo.get('modelo'))}",
+        f"{_texto_pdf(datos_equipo.get('marca'))}  |  {_texto_pdf(datos_equipo.get('modelo'))}",
     )
 
     y -= 10 * mm
@@ -195,30 +232,30 @@ def _dibujar_etiqueta_grande(
     etiqueta.setFillColor(colors.HexColor("#526075"))
     etiqueta.setFont("Helvetica-Bold", 8)
     etiqueta.drawString(margen + 8 * mm, y - 7 * mm, "S/N")
-    etiqueta.drawString(margen + 42 * mm, y - 7 * mm, "CÓDIGO EMDN")
+    etiqueta.drawString(margen + 42 * mm, y - 7 * mm, "CODIGO EMDN")
     etiqueta.drawString(margen + 76 * mm, y - 7 * mm, "CLASE MDR")
     etiqueta.setFillColor(colors.HexColor("#17233b"))
     etiqueta.setFont("Helvetica", 8)
-    etiqueta.drawString(margen + 8 * mm, y - 13 * mm, _texto(datos_equipo.get("numero_serie")))
-    etiqueta.drawString(margen + 42 * mm, y - 13 * mm, _texto(datos_equipo.get("codigo_emdn")))
-    etiqueta.drawString(margen + 76 * mm, y - 13 * mm, _texto(datos_equipo.get("clase_mdr")))
+    etiqueta.drawString(margen + 8 * mm, y - 13 * mm, _texto_pdf(datos_equipo.get("numero_serie")))
+    etiqueta.drawString(margen + 42 * mm, y - 13 * mm, _texto_pdf(datos_equipo.get("codigo_emdn")))
+    etiqueta.drawString(margen + 76 * mm, y - 13 * mm, _texto_pdf(datos_equipo.get("clase_mdr")))
 
     etiqueta.setFillColor(colors.HexColor("#526075"))
     etiqueta.setFont("Helvetica-Bold", 8)
-    etiqueta.drawString(margen + 8 * mm, y - 19 * mm, "CATEGORÍA")
-    etiqueta.drawString(margen + 42 * mm, y - 19 * mm, "UBICACIÓN")
+    etiqueta.drawString(margen + 8 * mm, y - 19 * mm, "CATEGORIA")
+    etiqueta.drawString(margen + 42 * mm, y - 19 * mm, "UBICACION")
     etiqueta.setFillColor(colors.HexColor("#17233b"))
     etiqueta.setFont("Helvetica", 8)
-    etiqueta.drawString(margen + 8 * mm, y - 23 * mm, _texto(datos_equipo.get("categoria_propia")))
-    etiqueta.drawString(margen + 42 * mm, y - 23 * mm, _texto(datos_equipo.get("ubicacion_fisica")))
+    etiqueta.drawString(margen + 8 * mm, y - 23 * mm, _texto_pdf(datos_equipo.get("categoria_propia")))
+    etiqueta.drawString(margen + 42 * mm, y - 23 * mm, _texto_pdf(datos_equipo.get("ubicacion_fisica")))
 
     y -= 34 * mm
     etiqueta.setFillColor(colors.HexColor("#526075"))
     etiqueta.setFont("Helvetica-Bold", 8)
-    etiqueta.drawString(margen + 4 * mm, y, "DESCRIPCIÓN EMDN")
+    etiqueta.drawString(margen + 4 * mm, y, "DESCRIPCION EMDN")
     etiqueta.setFillColor(colors.HexColor("#17233b"))
     etiqueta.setFont("Helvetica", 8)
-    etiqueta.drawString(margen + 4 * mm, y - 6 * mm, _texto(datos_equipo.get("descripcion_emdn"))[:72])
+    etiqueta.drawString(margen + 4 * mm, y - 6 * mm, _texto_pdf(datos_equipo.get("descripcion_emdn"))[:72])
 
     y -= 16 * mm
     etiqueta.setFillColor(color_criticidad)
@@ -229,9 +266,9 @@ def _dibujar_etiqueta_grande(
 
     etiqueta.setFillColor(colors.HexColor("#17233b"))
     etiqueta.setFont("Helvetica-Bold", 8)
-    etiqueta.drawString(margen + 46 * mm, y - 4 * mm, "PRÓXIMO MANTENIMIENTO")
+    etiqueta.drawString(margen + 46 * mm, y - 4 * mm, "PROXIMO MANTENIMIENTO")
     etiqueta.setFont("Helvetica", 9)
-    etiqueta.drawString(margen + 46 * mm, y - 9 * mm, _texto(datos_equipo.get("proximo_mantenimiento")))
+    etiqueta.drawString(margen + 46 * mm, y - 9 * mm, _texto_pdf(datos_equipo.get("proximo_mantenimiento")))
 
     qr_size = 58 * mm
     qr_x = ancho - margen - 64 * mm
@@ -281,8 +318,8 @@ def generar_etiqueta(datos_equipo: dict[str, Any], tamano: str = "grande") -> by
         _dibujar_etiqueta_compacta(etiqueta, datos_equipo, qr_buffer)
     else:
         _dibujar_etiqueta_grande(etiqueta, datos_equipo, qr_buffer)
-    etiqueta.setTitle(f"Etiqueta activa {_texto(datos_equipo.get('activo_id'))}")
-    etiqueta.setAuthor("Clasificador de Equipos Médicos EMDN")
+    etiqueta.setTitle(f"Etiqueta activa {_texto_pdf(datos_equipo.get('activo_id'))}")
+    etiqueta.setAuthor("Clasificador de Equipos Medicos EMDN")
     etiqueta.setSubject(qr_url)
     etiqueta.save()
     return buffer.getvalue()

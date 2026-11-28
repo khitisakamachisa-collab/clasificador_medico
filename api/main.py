@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 import json
 import logging
+from pathlib import Path
 from threading import Lock
 from time import monotonic
 
@@ -9,6 +10,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .routes import build_emdn_search_index, router
 from src.config import Config
@@ -43,6 +45,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Clasificador médico", version="1.2.0", lifespan=lifespan)
+STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(Config.CORS_ORIGINS),

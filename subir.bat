@@ -17,7 +17,7 @@ git add .
 echo ==============================
 echo 3. Creando commit...
 echo ==============================
-git commit -m "fix: agregar qr_code_2 al link de Google Fonts para renderizar ícono en menú"
+git commit -m "feat: Self-host de Material Symbols y Chart.js para operación offline. Fix glifos corruptos en PDF TEMP"
 
 echo ==============================
 echo 4. Subiendo a GitHub...

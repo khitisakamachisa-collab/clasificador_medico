@@ -67,3 +67,19 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Autenticación de administrador.
 - Licencia Apache 2.0.
 - 107 tests unitarios con 85% de cobertura.
+## [1.4.0] - 2026-11-29
+
+### Agregado
+- Soporte 100% offline: Material Symbols, DM Sans, Manrope y Chart.js auto-alojados
+- Scripts re-ejecutables: `descargar_fuentes.py` y `descargar_chartjs.py`
+- FastAPI sirve carpeta `/static/` para recursos locales
+- Documentación de decisión offline en `docs/tesis_metodologia.md`
+
+### Corregido
+- Glifos chinos corruptos ("识品") en PDF de etiquetas TEMP
+- Identificadores TEMP largos se ajustan en 2 líneas
+- Textos del PDF forzados a ASCII para evitar caracteres no soportados
+
+### Mejorado
+- Pruebas: 187 passing (de 185)
+- Frontend funcional sin conexión a internet
