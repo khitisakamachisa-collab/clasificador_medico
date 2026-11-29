@@ -27,13 +27,18 @@ ADMIN_HEADERS = {"X-Admin-Key": "test-admin-key", "X-Admin-User": "test-admin"}
 def test_static_assets_are_served_locally(client):
     icon_css = client.get("/static/css/material-symbols.css")
     typography_css = client.get("/static/css/typography.css")
+    hallmark_css = client.get("/static/css/hallmark.css")
     chart_js = client.get("/static/js/chart.min.js")
     icon_font = client.get("/static/fonts/MaterialSymbolsOutlined.woff2")
 
     assert icon_css.status_code == typography_css.status_code == 200
-    assert chart_js.status_code == icon_font.status_code == 200
+    assert hallmark_css.status_code == chart_js.status_code == icon_font.status_code == 200
     assert b"Material Symbols Outlined" in icon_css.content
     assert b"DM Sans" in typography_css.content
+    assert b"--color-bg: #0f172a" in hallmark_css.content
+    assert b':root[data-theme="light"]' in hallmark_css.content
+    assert b':root[data-theme="dark"]' in hallmark_css.content
+    assert b':root[data-theme="cobalt"]' in hallmark_css.content
     assert b"Chart.js v4.4.7" in chart_js.content[:512]
     assert chart_js.content.startswith(b"/**")
     assert icon_font.content.startswith(b"wOF2")

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7fb">
+  <meta name="theme-color" content="#0f172a">
   <meta name="description" content="Interfaz de demostración para clasificar equipos médicos y consultar su criticidad.">
   <title>Clasificador médico | Equipos y criticidad</title>
   <link rel="stylesheet" href="static/css/typography.css">
@@ -490,8 +490,19 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="static/css/hallmark.css">
+  <script>
+    try {
+      const temaGuardado = localStorage.getItem("theme");
+      if (["light", "dark", "cobalt"].includes(temaGuardado)) {
+        document.documentElement.dataset.theme = temaGuardado;
+      }
+    } catch (error) {
+      console.warn("No se pudo cargar el tema guardado; se usará el tema claro.", error);
+    }
+  </script>
 </head>
-<body>
+<body data-theme="light">
   <header class="topbar">
     <div class="page-shell topbar-inner">
       <a class="brand" href="#" aria-label="Clasificador médico, inicio">
@@ -503,13 +514,18 @@
         </span>
         <span class="brand-copy"><span class="brand-name">Clasificador médico</span><span class="brand-caption">Gestión inteligente de activos clínicos</span></span>
       </a>
-      <nav class="topbar-navigation" aria-label="Menú principal">
+      <nav class="topbar-navigation nav-main" aria-label="Menú principal">
         <button id="homeNavigation" class="nav-item" type="button" aria-current="page"><span class="material-symbols-outlined" title="Ir al Inicio">home</span>Inicio</button>
         <button id="historyNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Ver historial">history</span>Historial</button>
         <button id="adminNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Acceso con contraseña">passkey</span>Contraseña</button>
         <button id="labelsNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Etiquetas">qr_code_2</span>Etiquetas</button>
         <button id="helpNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Abrir ayuda">help</span>Ayuda</button>
       </nav>
+      <div class="theme-selector" role="group" aria-label="Seleccionar tema visual">
+        <button type="button" data-theme-btn="light" title="Tema claro" aria-label="Tema claro" aria-pressed="true">☀️</button>
+        <button type="button" data-theme-btn="dark" title="Tema oscuro" aria-label="Tema oscuro" aria-pressed="false">🌙</button>
+        <button type="button" data-theme-btn="cobalt" title="Tema Cobalt" aria-label="Tema Cobalt" aria-pressed="false">💎</button>
+      </div>
       <div class="topbar-meta" aria-live="polite">
         <span id="apiIndicator" class="api-indicator" aria-hidden="true"></span>
         <span id="apiStatus">API lista para conectar</span>
@@ -517,7 +533,7 @@
     </div>
   </header>
 
-  <main class="page-shell">
+  <main class="page-shell container">
     <div id="homeView">
     <section class="hero" aria-labelledby="pageTitle">
       <p class="eyebrow">
@@ -540,27 +556,27 @@
               <div class="field emdn-autocomplete-field" id="emdnSearchWrap">
                 <label class="field-name" for="emdnSearch">Buscador EMDN</label>
                 <div class="emdn-search-wrap">
-                  <input id="emdnSearch" class="emdn-search-input" type="search" maxlength="100" placeholder="Buscar equipo médico o código EMDN..." autocomplete="off" aria-autocomplete="list" aria-controls="emdnSuggestions" aria-expanded="false">
+                  <input id="emdnSearch" class="emdn-search-input input" type="search" maxlength="100" placeholder="Buscar equipo médico o código EMDN..." autocomplete="off" aria-autocomplete="list" aria-controls="emdnSuggestions" aria-expanded="false">
                   <div id="emdnSuggestions" class="emdn-suggestions" role="listbox" aria-label="Sugerencias EMDN" hidden></div>
                 </div>
                 <p id="emdnSearchStatus" class="emdn-search-status" role="status" aria-live="polite" hidden></p>
               </div>
               <label class="field" for="emdnCategory" style="grid-column: 1 / -1">
                 <span class="field-name">Categoría sugerida</span>
-                <input id="emdnCategory" class="emdn-category-input" type="text" placeholder="Se completa al seleccionar una sugerencia EMDN" readonly>
+                <input id="emdnCategory" class="emdn-category-input input" type="text" placeholder="Se completa al seleccionar una sugerencia EMDN" readonly>
               </label>
               <label class="field" for="equipmentName" style="grid-column: 1 / -1">
                 <span class="field-name">Nombre del equipo <span class="required" aria-hidden="true">*</span></span>
                 <span class="input-wrap">
                   <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6m-6 3h6m-6 3h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <input id="equipmentName" name="nombre" type="text" maxlength="500" placeholder="Ej. Ecógrafo portátil" autocomplete="off" required>
+                  <input id="equipmentName" class="input" name="nombre" type="text" maxlength="500" placeholder="Ej. Ecógrafo portátil" autocomplete="off" required>
                 </span>
               </label>
               <label class="field" for="brand">
                 <span class="field-name-row"><span class="field-name">Marca</span><span class="optional">OPCIONAL</span></span>
                 <span class="input-wrap">
                   <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14l-1.4 13H6.4L5 7Zm4 0a3 3 0 0 1 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <input id="brand" name="marca" type="text" maxlength="200" placeholder="Ej. Samsung" autocomplete="organization">
+                  <input id="brand" class="input" name="marca" type="text" maxlength="200" placeholder="Ej. Samsung" autocomplete="organization">
                 </span>
               </label>
               <label class="field" for="location">
@@ -568,7 +584,7 @@
                 <span class="input-wrap">
                   <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg>
                   <!-- El select nativo permite cambiar la ubicación directamente sin borrar la selección actual. -->
-                  <select id="location" name="ubicacion">
+                  <select id="location" class="input" name="ubicacion">
                     <option value="" disabled selected>Seleccionar ubicación…</option>
                     <option value="UCI">UCI</option>
                     <option value="UTI">UTI</option>
@@ -602,7 +618,7 @@
                 <span class="field-name-row"><span class="field-name">ID de equipo CMMS</span><span class="optional">OPCIONAL</span></span>
                 <span class="input-wrap">
                   <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h3m-3 4h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <input id="cmmsEquipmentId" name="cmms_equipment_id" type="text" maxlength="200" placeholder="Ej. ACT-1042" autocomplete="off">
+                  <input id="cmmsEquipmentId" class="input" name="cmms_equipment_id" type="text" maxlength="200" placeholder="Ej. ACT-1042" autocomplete="off">
                 </span>
               </label>
             </div>
@@ -611,11 +627,11 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Los datos se procesan en tu instancia local.
               </p>
-              <button id="submitButton" class="primary-button" type="submit">
+              <button id="submitButton" class="primary-button btn btn-primary" type="submit">
+                <span id="buttonText">Clasificar equipo</span>
                 <span id="buttonIcon" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
-                <span id="buttonText">Clasificar equipo</span>
               </button>
             </div>
           </form>
@@ -756,7 +772,7 @@
         <section class="card labels-controls" aria-label="Controles de etiqueta">
           <label class="field" for="labelEquipment">
             <span class="field-name">Equipo simulado</span>
-            <select id="labelEquipment" aria-label="Seleccionar equipo"></select>
+            <select id="labelEquipment" class="input" aria-label="Seleccionar equipo"></select>
           </label>
           <fieldset class="field" style="border:0;padding:0;margin:0">
             <legend class="field-name">Tamaño de etiqueta</legend>
@@ -767,7 +783,7 @@
           </fieldset>
           <div id="labelSummary" class="label-summary" aria-live="polite"></div>
           <div class="labels-actions">
-            <button id="downloadLabel" class="primary-button" type="button">Descargar PDF</button>
+            <button id="downloadLabel" class="primary-button btn btn-primary" type="button">Descargar PDF</button>
             <button id="copyLabelId" class="secondary-button" type="button">Copiar identificador canónico</button>
           </div>
           <p class="labels-note">La etiqueta compacta contiene solo el QR y el identificador canónico. Toda la información del equipo (marca, modelo, S/N, criticidad) se accede al escanear el QR.</p>
@@ -786,14 +802,17 @@
       </div>
       <div class="help-grid">
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>¿Qué es EMDN?</h2>
           <p>EMDN (European Medical Device Nomenclature o Nomenclatura Europea de Dispositivos Médicos) es el sistema estandarizado de clasificación de dispositivos médicos en Europa, requerido por el Reglamento MDR 2017/745. Su estructura es jerárquica: categoría, subcategoría y código terminal. Por ejemplo, Z1203010502 identifica “Adult Pulmonary Ventilators”.</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>¿Cómo funciona este clasificador?</h2>
           <p>Combina reglas maestras con NLP (aprendizaje automático), un buscador con autocompletado sobre la base oficial EMDN 2026 y validación semántica para evitar asignaciones ilógicas. En la evaluación actual, el modelo v3 alcanza 77,1 % de accuracy con 174 ejemplos validados.</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>Cómo usarlo</h2>
           <ol>
             <li>Busca el equipo por nombre o código, o escribe su nombre en el formulario.</li>
@@ -802,6 +821,7 @@
           </ol>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>¿Qué es el perfil de criticidad?</h2>
           <ul>
             <li><strong>Impacto clínico (40 %):</strong> consecuencias para el paciente si el equipo falla.</li>
@@ -813,18 +833,22 @@
           <p><strong>IC = Σ (criterio × peso)</strong>. Los niveles son ALTA (≥ 4,0), MEDIA (2,5–3,9) y BAJA (&lt; 2,5).</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>Actividad reciente y reportes</h2>
           <p>El historial de la sesión reúne las clasificaciones recientes con equipo, código EMDN, criticidad y fecha/hora. Los reportes resumen la distribución de criticidad y ayudan a la auditoría y trazabilidad.</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>Etiquetado y CMMS</h2>
           <p>El código EMDN, la categoría y la criticidad generados sirven para alimentar el sistema de gestión de mantenimiento (CMMS) y crear etiquetas físicas o QR para cada equipo. Así se favorecen la trazabilidad del activo y el mantenimiento basado en riesgo.</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>¿Qué significa “Requiere desambiguación”?</h2>
           <p>Indica que la descripción no permite elegir con confianza una entrada EMDN específica. Por ejemplo, “tomógrafo” no identifica cuántos cortes tiene el equipo. Añade ese dato u otra característica distintiva y vuelve a clasificarlo.</p>
         </article>
         <article class="card help-card">
+          <span class="material-symbols-outlined help-card-icon" aria-hidden="true">help</span>
           <h2>Correcciones pendientes y revisión administrativa</h2>
           <p>La aprobación se reserva al personal autorizado, como Ingeniería Biomédica, para reducir cambios incorrectos en códigos EMDN y preservar la integridad de los datos del CMMS.</p>
           <p>Flujo: el usuario propone una corrección, un administrador la revisa y aprueba, y la corrección validada puede incorporarse al entrenamiento del NLP.</p>
@@ -976,6 +1000,76 @@
       let currentClassification;
       let emdnSearchTimer;
       let emdnSearchController;
+      const availableThemes = ["light", "dark", "cobalt"];
+      const themeButtons = [...document.querySelectorAll("[data-theme-btn]")];
+
+      function getThemeColor(token) {
+        return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+      }
+
+      function updateChartsTheme() {
+        if (typeof Chart === "undefined") return;
+        const labelColor = getThemeColor("--color-chart-label");
+        const gridColor = getThemeColor("--color-chart-grid");
+        Chart.defaults.color = labelColor;
+
+        [chart, reportCategoryChart, reportLevelChart].forEach((instance) => {
+          if (!instance) return;
+          Object.values(instance.options.scales || {}).forEach((scale) => {
+            if (scale.grid) scale.grid.color = gridColor;
+            if (scale.angleLines) scale.angleLines.color = gridColor;
+            if (scale.pointLabels) scale.pointLabels.color = labelColor;
+            if (scale.ticks) scale.ticks.color = labelColor;
+          });
+          const legendLabels = instance.options.plugins?.legend?.labels;
+          if (legendLabels) legendLabels.color = labelColor;
+
+          if (instance === chart) {
+            const primary = getThemeColor("--color-chart-primary");
+            const reference = getThemeColor("--color-chart-reference");
+            const datasets = instance.data.datasets;
+            if (datasets[0]) {
+              datasets[0].backgroundColor = getThemeColor("--color-chart-fill");
+              datasets[0].borderColor = primary;
+              datasets[0].pointBackgroundColor = primary;
+              datasets[0].pointBorderColor = getThemeColor("--color-chart-point-border");
+            }
+            if (datasets[1]) {
+              datasets[1].borderColor = reference;
+              datasets[1].pointBackgroundColor = reference;
+              datasets[1].pointBorderColor = getThemeColor("--color-chart-point-border");
+            }
+          }
+          instance.update("none");
+        });
+      }
+
+      function applyTheme(theme, persist = false) {
+        if (!availableThemes.includes(theme)) {
+          console.warn(`Se ignoró un tema no compatible: ${theme}`);
+          return;
+        }
+        document.documentElement.dataset.theme = theme;
+        document.body.dataset.theme = theme;
+        themeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.themeBtn === theme));
+        });
+        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) themeColorMeta.content = getThemeColor("--color-bg");
+        if (persist) {
+          try {
+            localStorage.setItem("theme", theme);
+          } catch (error) {
+            console.warn("No se pudo guardar la preferencia de tema en este navegador.", error);
+          }
+        }
+        updateChartsTheme();
+      }
+
+      themeButtons.forEach((button) => {
+        button.addEventListener("click", () => applyTheme(button.dataset.themeBtn, true));
+      });
+      applyTheme(document.documentElement.dataset.theme || "light");
 
       function showPageView(view) {
         const views = { home: homeView, history: historyView, labels: labelsView, admin: adminView, help: helpView };
@@ -1684,22 +1778,22 @@
               label: "Perfil del equipo",
               data: values,
               fill: true,
-              backgroundColor: "rgba(37, 99, 235, .13)",
-              borderColor: "#2563eb",
+              backgroundColor: getThemeColor("--color-chart-fill"),
+              borderColor: getThemeColor("--color-chart-primary"),
               borderWidth: 2,
-              pointBackgroundColor: "#2563eb",
-              pointBorderColor: "#ffffff",
+              pointBackgroundColor: getThemeColor("--color-chart-primary"),
+              pointBorderColor: getThemeColor("--color-chart-point-border"),
               pointBorderWidth: 2,
               pointRadius: 4
             }, {
               label: "Referencia de la categoría",
               data: axes.map(({ key }) => criticalityDefaults[key]),
               fill: false,
-              borderColor: "#8994a5",
+              borderColor: getThemeColor("--color-chart-reference"),
               borderDash: [5, 4],
               borderWidth: 1.5,
-              pointBackgroundColor: "#8994a5",
-              pointBorderColor: "#ffffff",
+              pointBackgroundColor: getThemeColor("--color-chart-reference"),
+              pointBorderColor: getThemeColor("--color-chart-point-border"),
               pointBorderWidth: 1,
               pointRadius: 3
             }]
@@ -1724,9 +1818,12 @@
               r: {
                 min: 0, max: 5, beginAtZero: true,
                 ticks: { stepSize: 1, display: false },
-                grid: { color: "#e9eef5" },
-                angleLines: { color: "#e9eef5" },
-                pointLabels: { color: "#758196", font: { family: "DM Sans", size: 10 } }
+                grid: { color: getThemeColor("--color-chart-grid") },
+                angleLines: { color: getThemeColor("--color-chart-grid") },
+                pointLabels: {
+                  color: getThemeColor("--color-chart-label"),
+                  font: { family: "DM Sans", size: 10 }
+                }
               }
             }
           }
@@ -1972,7 +2069,22 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+              scales: {
+                x: {
+                  stacked: true,
+                  grid: { color: getThemeColor("--color-chart-grid") },
+                  ticks: { color: getThemeColor("--color-chart-label") }
+                },
+                y: {
+                  stacked: true,
+                  beginAtZero: true,
+                  grid: { color: getThemeColor("--color-chart-grid") },
+                  ticks: {
+                    precision: 0,
+                    color: getThemeColor("--color-chart-label")
+                  }
+                }
+              },
               plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } }
             }
           });

@@ -17,7 +17,7 @@ git add .
 echo ==============================
 echo 3. Creando commit...
 echo ==============================
-git commit -m "feat: Self-host de Material Symbols y Chart.js para operación offline. Fix glifos corruptos en PDF TEMP"
+git commit -m "feat: Themas"
 
 echo ==============================
 echo 4. Subiendo a GitHub...
