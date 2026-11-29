@@ -83,3 +83,25 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Mejorado
 - Pruebas: 187 passing (de 185)
 - Frontend funcional sin conexión a internet
+
+
+## [1.5.0] - 2026-11-30
+
+### Agregado
+- **6 temas visuales**: Claro, Off White, Midgray Focus Blue, Nordic, Oscuro, Ubuntu
+- **Sidebar colapsable** con 3 estados (expandida/colapsada/oculta)
+- **Modo Kiosco Clínico** para técnicos en campo
+- **Íconos SVG inline** para operación 100% offline
+- **Soporte para parámetros URL** (`?theme=`, `?activo=`, `?kiosco=`)
+- **Documentación de integración** con CMMS (`docs/integracion_cmms.md`)
+
+### Mejorado
+- Persistencia de preferencias en localStorage (tema, estado sidebar, kiosco)
+- Responsive design mejorado (móvil/tablet/desktop)
+- Transiciones suaves (0.3s ease) en cambios de estado
+
+### Técnico
+- Dependencias: SVG inline para íconos críticos (chevron_left, fullscreen, close)
+- Paleta Nordic: colores oficiales de nordtheme.com
+- Paleta Off White: tono crema cálido (#F5F1E8)
+- Paleta Midgray: gris neutro KDE (#2B2B2B) con acento azul (#3DAEE9)

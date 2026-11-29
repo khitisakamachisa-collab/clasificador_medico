@@ -30,21 +30,59 @@ def test_static_assets_are_served_locally(client):
     hallmark_css = client.get("/static/css/hallmark.css")
     chart_js = client.get("/static/js/chart.min.js")
     icon_font = client.get("/static/fonts/MaterialSymbolsOutlined.woff2")
+    svg_icons = [
+        client.get(f"/static/icons-svg/{name}.svg")
+        for name in ("chevron-left", "fullscreen", "close")
+    ]
 
     assert icon_css.status_code == typography_css.status_code == 200
     assert hallmark_css.status_code == chart_js.status_code == icon_font.status_code == 200
+    assert all(icon.status_code == 200 for icon in svg_icons)
+    assert all(b'fill="currentColor"' in icon.content for icon in svg_icons)
     assert b"Material Symbols Outlined" in icon_css.content
     assert b"DM Sans" in typography_css.content
     assert b"--color-bg: #0f172a" in hallmark_css.content
     assert b':root[data-theme="light"]' in hallmark_css.content
     assert b':root[data-theme="dark"]' in hallmark_css.content
     assert b':root[data-theme="ubuntu"]' in hallmark_css.content
+    assert b':root[data-theme="midgray"]' in hallmark_css.content
+    assert b':root[data-theme="offwhite"]' in hallmark_css.content
+    assert b':root[data-theme="nordic"]' in hallmark_css.content
+    assert b"--color-primary: #3DAEE9" in hallmark_css.content
+    assert b"--color-primary-foreground: #102A3A" in hallmark_css.content
+    assert b"--color-bg: #2B2B2B" in hallmark_css.content
+    assert b"--color-bg: #F5F1E8" in hallmark_css.content
+    assert b"--color-bg: #2E3440" in hallmark_css.content
+    assert b".icon-svg" in hallmark_css.content
     assert b".sidebar-nav" in hallmark_css.content
     assert b"Chart.js v4.4.7" in chart_js.content[:512]
     assert chart_js.content.startswith(b"/**")
     assert icon_font.content.startswith(b"wOF2")
     assert len(chart_js.content) < 250 * 1024
     assert len(icon_font.content) < 600 * 1024
+
+
+def test_frontend_has_persisted_sidebar_theme_and_kiosk_controls():
+    frontend = (api_main.STATIC_DIR.parent / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="sidebarCollapseToggle"' in frontend
+    assert 'class="sidebar-toggle mobile-menu-btn"' in frontend
+    assert re.findall(r'data-theme-btn="([^"]+)"', frontend) == [
+        "light",
+        "offwhite",
+        "midgray",
+        "nordic",
+        "dark",
+        "ubuntu",
+    ]
+    assert 'src="static/icons-svg/chevron-left.svg"' in frontend
+    assert 'src="static/icons-svg/fullscreen.svg"' in frontend
+    assert 'src="static/icons-svg/close.svg"' in frontend
+    assert 'new URLSearchParams(window.location.search).get("theme")' in frontend
+    assert '["light", "offwhite", "midgray", "nordic", "dark", "ubuntu"]' in frontend
+    assert 'localStorage.setItem("sidebarState"' in frontend
+    assert 'localStorage.setItem("kioscoMode"' in frontend
+    assert 'id="kioscoExitBtn"' in frontend
 
 
 def test_compact_temp_identifier_and_pdf_text_are_ascii_and_fit():

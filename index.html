@@ -493,11 +493,19 @@
   <link rel="stylesheet" href="static/css/hallmark.css">
   <script>
     try {
+      const temasDisponibles = ["light", "offwhite", "midgray", "nordic", "dark", "ubuntu"];
+      const temaSolicitado = new URLSearchParams(window.location.search).get("theme");
       const temaGuardado = localStorage.getItem("theme");
-      const temaAplicado = temaGuardado === "cobalt" ? "ubuntu" : temaGuardado;
-      if (["light", "dark", "ubuntu"].includes(temaAplicado)) {
-        document.documentElement.dataset.theme = temaAplicado;
-        if (temaGuardado === "cobalt") localStorage.setItem("theme", "ubuntu");
+      const temaAplicado = temasDisponibles.includes(temaSolicitado)
+        ? temaSolicitado
+        : temasDisponibles.includes(temaGuardado)
+          ? temaGuardado
+          : temaGuardado === "cobalt"
+            ? "ubuntu"
+            : "light";
+      document.documentElement.dataset.theme = temaAplicado;
+      if (temasDisponibles.includes(temaSolicitado) || temaGuardado === "cobalt") {
+        localStorage.setItem("theme", temaAplicado);
       }
     } catch (error) {
       console.warn("No se pudo cargar el tema guardado; se usará el tema claro.", error);
@@ -508,28 +516,42 @@
   <div id="appLayout" class="app-layout">
     <aside id="sidebar" class="sidebar" aria-label="Barra lateral">
       <div class="sidebar-header">
-        <span class="brand-mark sidebar-brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" opacity=".65"/>
-          </svg>
-        </span>
-        <h1>CLASIFICADOR DE<br>EQUIPOS MÉDICOS</h1>
-        <p>Gestión inteligente de activos clínicos</p>
+        <div class="sidebar-heading">
+          <span class="brand-mark sidebar-brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" opacity=".65"/>
+            </svg>
+          </span>
+          <div class="sidebar-brand-copy">
+            <h1>CLASIFICADOR DE<br>EQUIPOS MÉDICOS</h1>
+            <p>Gestión inteligente de activos clínicos</p>
+          </div>
+        </div>
+        <button id="sidebarCollapseToggle" class="sidebar-collapse-toggle" type="button" aria-label="Colapsar barra lateral" aria-controls="sidebar" aria-expanded="true" title="Colapsar">
+          <img src="static/icons-svg/chevron-left.svg" alt="" class="icon-svg" width="24" height="24">
+        </button>
       </div>
       <nav class="sidebar-nav" aria-label="Menú principal">
-        <button id="homeNavigation" class="nav-item active" data-view="home" type="button" aria-current="page"><span class="material-symbols-outlined" aria-hidden="true">home</span><span>Inicio</span></button>
-        <button id="historyNavigation" class="nav-item" data-view="history" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">history</span><span>Historial</span></button>
-        <button id="adminNavigation" class="nav-item" data-view="admin" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">passkey</span><span>Administración</span></button>
-        <button id="labelsNavigation" class="nav-item" data-view="labels" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span><span>Etiquetas</span></button>
-        <button id="helpNavigation" class="nav-item" data-view="help" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">help</span><span>Ayuda</span></button>
+        <button id="homeNavigation" class="nav-item active" data-view="home" type="button" aria-current="page" title="Inicio"><span class="material-symbols-outlined" aria-hidden="true">home</span><span class="nav-text">Inicio</span></button>
+        <button id="historyNavigation" class="nav-item" data-view="history" type="button" aria-current="false" title="Historial"><span class="material-symbols-outlined" aria-hidden="true">history</span><span class="nav-text">Historial</span></button>
+        <button id="adminNavigation" class="nav-item" data-view="admin" type="button" aria-current="false" title="Administración"><span class="material-symbols-outlined" aria-hidden="true">passkey</span><span class="nav-text">Administración</span></button>
+        <button id="labelsNavigation" class="nav-item" data-view="labels" type="button" aria-current="false" title="Etiquetas"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span><span class="nav-text">Etiquetas</span></button>
+        <button id="helpNavigation" class="nav-item" data-view="help" type="button" aria-current="false" title="Ayuda"><span class="material-symbols-outlined" aria-hidden="true">help</span><span class="nav-text">Ayuda</span></button>
       </nav>
       <div class="sidebar-footer">
         <div class="theme-selector" role="group" aria-label="Seleccionar tema visual">
           <button type="button" data-theme-btn="light" title="Claro" aria-label="Tema claro" aria-pressed="true">☀️</button>
+          <button type="button" data-theme-btn="offwhite" title="Off White" aria-label="Tema Off White" aria-pressed="false">🤍</button>
+          <button type="button" data-theme-btn="midgray" title="Midgray Focus Blue" aria-label="Tema Midgray Focus Blue" aria-pressed="false">🔵</button>
+          <button type="button" data-theme-btn="nordic" title="Nordic" aria-label="Tema Nordic" aria-pressed="false">❄️</button>
           <button type="button" data-theme-btn="dark" title="Oscuro" aria-label="Tema oscuro" aria-pressed="false">🌙</button>
           <button type="button" data-theme-btn="ubuntu" title="Ubuntu" aria-label="Tema Ubuntu" aria-pressed="false">🟠</button>
         </div>
+        <button id="kioscoToggle" class="kiosco-toggle" type="button" title="Modo Kiosco" aria-label="Activar modo kiosco" aria-pressed="false">
+          <img src="static/icons-svg/fullscreen.svg" alt="" class="icon-svg" width="24" height="24">
+          <span class="kiosco-label">Modo Kiosco</span>
+        </button>
         <div class="topbar-meta" aria-live="polite">
           <span id="apiIndicator" class="api-indicator" aria-hidden="true"></span>
           <span id="apiStatus">API lista para conectar</span>
@@ -538,8 +560,11 @@
     </aside>
     <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Cerrar menú lateral" aria-hidden="true" tabindex="-1"></button>
     <main class="main-content page-shell container">
-      <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">
+      <button id="sidebarToggle" class="sidebar-toggle mobile-menu-btn" type="button" aria-label="Abrir menú" title="Abrir menú" aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span>
+      </button>
+      <button id="kioscoExitBtn" class="kiosco-exit-btn" type="button" title="Salir de Modo Kiosco" aria-label="Salir de modo kiosco">
+        <img src="static/icons-svg/close.svg" alt="" class="icon-svg" width="24" height="24">
       </button>
     <div id="homeView">
     <section class="hero" aria-labelledby="pageTitle">
@@ -984,8 +1009,12 @@
       const adminNavigation = byId("adminNavigation");
       const helpNavigation = byId("helpNavigation");
       const appLayout = byId("appLayout");
+      const sidebar = byId("sidebar");
       const sidebarToggle = byId("sidebarToggle");
+      const sidebarCollapseToggle = byId("sidebarCollapseToggle");
       const sidebarBackdrop = byId("sidebarBackdrop");
+      const kioscoToggle = byId("kioscoToggle");
+      const kioscoExitBtn = byId("kioscoExitBtn");
       const correctionDialog = byId("correctionDialog");
       const correctionForm = byId("correctionForm");
       const correctionError = byId("correctionError");
@@ -1008,7 +1037,7 @@
       let currentClassification;
       let emdnSearchTimer;
       let emdnSearchController;
-      const availableThemes = ["light", "dark", "ubuntu"];
+      const availableThemes = ["light", "offwhite", "midgray", "nordic", "dark", "ubuntu"];
       const themeButtons = [...document.querySelectorAll("[data-theme-btn]")];
 
       function getThemeColor(token) {
@@ -1101,6 +1130,7 @@
         appLayout.classList.toggle("sidebar-open", isOpen);
         sidebarToggle.setAttribute("aria-expanded", String(isOpen));
         sidebarToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
+        sidebarToggle.title = isOpen ? "Cerrar menú" : "Abrir menú";
         sidebarBackdrop.setAttribute("aria-hidden", String(!isOpen));
         sidebarBackdrop.tabIndex = isOpen ? 0 : -1;
       }
@@ -1112,6 +1142,55 @@
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") setSidebarOpen(false);
       });
+
+      function setSidebarCollapsed(isCollapsed, persist = false) {
+        appLayout.classList.toggle("sidebar-collapsed", isCollapsed);
+        sidebar.classList.toggle("collapsed", isCollapsed);
+        sidebarCollapseToggle.setAttribute("aria-expanded", String(!isCollapsed));
+        sidebarCollapseToggle.setAttribute("aria-label", isCollapsed ? "Expandir barra lateral" : "Colapsar barra lateral");
+        sidebarCollapseToggle.title = isCollapsed ? "Expandir" : "Colapsar";
+        if (persist) {
+          try {
+            localStorage.setItem("sidebarState", isCollapsed ? "collapsed" : "expanded");
+          } catch (error) {
+            console.warn("No se pudo guardar el estado de la barra lateral en este navegador.", error);
+          }
+        }
+      }
+
+      sidebarCollapseToggle.addEventListener("click", () => {
+        setSidebarCollapsed(!sidebar.classList.contains("collapsed"), true);
+      });
+
+      try {
+        setSidebarCollapsed(localStorage.getItem("sidebarState") === "collapsed");
+      } catch (error) {
+        console.warn("No se pudo cargar el estado de la barra lateral; se usará la vista expandida.", error);
+      }
+
+      function setKioscoMode(isEnabled, persist = false) {
+        document.body.classList.toggle("kiosco-mode", isEnabled);
+        kioscoToggle.setAttribute("aria-pressed", String(isEnabled));
+        kioscoToggle.setAttribute("aria-label", isEnabled ? "Desactivar modo kiosco" : "Activar modo kiosco");
+        if (persist) {
+          try {
+            localStorage.setItem("kioscoMode", String(isEnabled));
+          } catch (error) {
+            console.warn("No se pudo guardar el modo kiosco en este navegador.", error);
+          }
+        }
+      }
+
+      kioscoToggle.addEventListener("click", () => {
+        setKioscoMode(!document.body.classList.contains("kiosco-mode"), true);
+      });
+      kioscoExitBtn.addEventListener("click", () => setKioscoMode(false, true));
+
+      try {
+        setKioscoMode(localStorage.getItem("kioscoMode") === "true");
+      } catch (error) {
+        console.warn("No se pudo cargar el modo kiosco; se iniciará desactivado.", error);
+      }
 
       homeNavigation.addEventListener("click", () => showPageView("home"));
       historyNavigation.addEventListener("click", () => showPageView("history"));

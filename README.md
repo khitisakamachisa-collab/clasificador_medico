@@ -10,6 +10,8 @@ Sistema híbrido (reglas + NLP) para clasificar equipos médicos destinados a in
 - Corrección manual con validación semántica. Cuando la decisión manual supera las comprobaciones semánticas, se conserva como decisión experta con confianza de 95 % y semáforo verde; las comprobaciones quedan disponibles como información complementaria.
 - Matriz de criticidad multicriterio ponderada por impacto clínico, redundancia, frecuencia de uso, historial de fallas y costo/tiempo, con ajustes manuales, actualización por MTBF y auditoría.
 - API REST con FastAPI y frontend web interactivo para clasificar, revisar y administrar equipos.
+- Navegación lateral expandible/colapsable, seis temas visuales (Claro, Off White, Midgray, Nordic, Oscuro y Ubuntu) y modo kiosco con preferencias locales; el tema también puede seleccionarse con `?theme=offwhite`, `?theme=midgray` o `?theme=nordic`.
+- Interfaz adaptable con sus fuentes, iconos y gráficos alojados localmente, sin dependencias de CDN.
 - Registro y consulta de auditoría, además de exportación del historial de clasificaciones.
 - Pruebas de regresión para verificar las asignaciones esperadas y la terminalidad de los códigos contra el catálogo local.
 
@@ -155,7 +157,7 @@ La interfaz está en [index.html](./index.html) y se comunica con `http://localh
 .\.venv\Scripts\python.exe -m http.server 3000
 ```
 
-Abre `http://localhost:3000/` en el navegador. Puedes activar **Modo Demo** en el formulario para mostrar datos simulados sin llamar a la API; si no logra conectarse, la interfaz también activa ese modo y lo indica claramente. Chart.js se carga desde CDN, por lo que el gráfico requiere conexión a Internet.
+Abre `http://localhost:3000/` en el navegador. Puedes activar **Modo Demo** en el formulario para mostrar datos simulados sin llamar a la API; si no logra conectarse, la interfaz también activa ese modo y lo indica claramente. Los recursos de la interfaz, incluido Chart.js, las fuentes y los iconos SVG, se sirven desde archivos locales y no requieren una CDN. Puedes elegir un tema desde la barra lateral o pasar `?theme=offwhite`, `?theme=midgray` o `?theme=nordic`; también se admiten `light`, `dark` y `ubuntu`. La barra lateral conserva su estado expandido/colapsado y el modo kiosco persiste en el navegador.
 
 El campo **Usuario administrador** es el nombre que se guarda en la auditoría; puedes escribir `admin` o tu nombre. La clave de acceso es `ADMIN_API_KEY`, que el servidor valida en cada solicitud y que la interfaz no guarda. Para una demo local en `localhost`, puedes usar temporalmente `admin123`; cámbiala por una clave aleatoria antes de exponer la API en una red. Solo las correcciones aprobadas explícitamente se consideran para entrenar; se requieren al menos diez.
 
@@ -344,5 +346,32 @@ Este proyecto se distribuye bajo la licencia Apache-2.0. Consulta [LICENSE](./LI
 ```powershell
 .\.venv\Scripts\python.exe -m pytest --cov=src --cov=api --cov-report=term-missing --cov-fail-under=80 -q
 ```
-
 La suite incluye 26 ejemplos de regresión con categoría, código EMDN terminal y criticidad esperados, además de pruebas API, importador, reglas y fallos de dependencias. La clasificación usa el libro local y no necesita APIs externas. La instalación inicial de paquetes y del modelo spaCy sí requiere que esos componentes estén disponibles localmente o se descarguen previamente.
+
+
+## 🎨 Temas Visuales
+
+El sistema incluye 6 temas adaptables al contexto de uso:
+
+| Tema | Uso recomendado | Acento |
+|------|----------------|--------|
+| ☀️ Claro | Presentaciones en proyector | Azul |
+| 🤍 Off White | Entornos diurnos cálidos | Marrón tierra |
+| 🔵 Midgray | Trabajo prolongado (gris neutro) | Azul KDE |
+| ❄️ Nordic | Centros de control nocturnos | Azul hielo |
+| 🌙 Oscuro | Uso diario general | Azul |
+| 🟠 Ubuntu | Demo de tesis | Naranja |
+
+**Selección**: Click en los íconos del sidebar inferior.
+
+**Integración**: El tema puede inyectarse vía URL: `?theme=nordic`
+
+## 🔗 Integración con CMMS
+
+Ver [docs/integracion_cmms.md](docs/integracion_cmms.md) para la especificación completa de integración con sistemas de gestión de mantenimiento (Django, etc.).
+
+### Flujo rápido:
+1. CMMS registra equipo → consulta API del Clasificador
+2. Clasificador devuelve EMDN + Criticidad
+3. CMMS genera QR con URL: `http://clasificador.local/?activo={id}&theme={tema}`
+4. Técnico escanea QR → abre OT pre-cargada
