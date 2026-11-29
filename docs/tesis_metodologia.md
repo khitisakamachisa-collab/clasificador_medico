@@ -1,4 +1,4 @@
-# Metodología del Sistema Clasificador de Equipos Médicos EMDN
+# Metodología del CLASIFICADOR DE EQUIPOS MÉDICOS EMDN
 ## Tesis de Maestría en Ingeniería Biomédica — 2026
 ### Autor: Raúl Alejandro Quispe Larico
 

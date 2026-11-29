@@ -1,4 +1,4 @@
-# Clasificador médico
+# CLASIFICADOR DE EQUIPOS MÉDICOS
 
 Sistema híbrido (reglas + NLP) para clasificar equipos médicos destinados a inventarios y CMMS. A partir del nombre, la marca y la ubicación, asigna una categoría propia, sugiere un código terminal de la nomenclatura EMDN v2026, determina la clase MDR y calcula la criticidad. Incluye un buscador EUDAMATE con autocompletado para localizar términos y códigos del catálogo EMDN local, derivado del Excel oficial.
 

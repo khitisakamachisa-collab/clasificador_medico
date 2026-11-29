@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <meta name="description" content="Interfaz de demostración para clasificar equipos médicos y consultar su criticidad.">
-  <title>Clasificador médico | Equipos y criticidad</title>
+  <title>CLASIFICADOR DE EQUIPOS MÉDICOS</title>
   <link rel="stylesheet" href="static/css/typography.css">
   <link rel="stylesheet" href="static/css/material-symbols.css">
   <script src="static/js/chart.min.js"></script>
@@ -494,8 +494,10 @@
   <script>
     try {
       const temaGuardado = localStorage.getItem("theme");
-      if (["light", "dark", "cobalt"].includes(temaGuardado)) {
-        document.documentElement.dataset.theme = temaGuardado;
+      const temaAplicado = temaGuardado === "cobalt" ? "ubuntu" : temaGuardado;
+      if (["light", "dark", "ubuntu"].includes(temaAplicado)) {
+        document.documentElement.dataset.theme = temaAplicado;
+        if (temaGuardado === "cobalt") localStorage.setItem("theme", "ubuntu");
       }
     } catch (error) {
       console.warn("No se pudo cargar el tema guardado; se usará el tema claro.", error);
@@ -503,44 +505,49 @@
   </script>
 </head>
 <body data-theme="light">
-  <header class="topbar">
-    <div class="page-shell topbar-inner">
-      <a class="brand" href="#" aria-label="Clasificador médico, inicio">
-        <span class="brand-mark" aria-hidden="true">
+  <div id="appLayout" class="app-layout">
+    <aside id="sidebar" class="sidebar" aria-label="Barra lateral">
+      <div class="sidebar-header">
+        <span class="brand-mark sidebar-brand-mark" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" opacity=".65"/>
           </svg>
         </span>
-        <span class="brand-copy"><span class="brand-name">Clasificador médico</span><span class="brand-caption">Gestión inteligente de activos clínicos</span></span>
-      </a>
-      <nav class="topbar-navigation nav-main" aria-label="Menú principal">
-        <button id="homeNavigation" class="nav-item" type="button" aria-current="page"><span class="material-symbols-outlined" title="Ir al Inicio">home</span>Inicio</button>
-        <button id="historyNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Ver historial">history</span>Historial</button>
-        <button id="adminNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Acceso con contraseña">passkey</span>Contraseña</button>
-        <button id="labelsNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Etiquetas">qr_code_2</span>Etiquetas</button>
-        <button id="helpNavigation" class="nav-item" type="button" aria-current="false"><span class="material-symbols-outlined" title="Abrir ayuda">help</span>Ayuda</button>
+        <h1>CLASIFICADOR DE<br>EQUIPOS MÉDICOS</h1>
+        <p>Gestión inteligente de activos clínicos</p>
+      </div>
+      <nav class="sidebar-nav" aria-label="Menú principal">
+        <button id="homeNavigation" class="nav-item active" data-view="home" type="button" aria-current="page"><span class="material-symbols-outlined" aria-hidden="true">home</span><span>Inicio</span></button>
+        <button id="historyNavigation" class="nav-item" data-view="history" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">history</span><span>Historial</span></button>
+        <button id="adminNavigation" class="nav-item" data-view="admin" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">passkey</span><span>Administración</span></button>
+        <button id="labelsNavigation" class="nav-item" data-view="labels" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span><span>Etiquetas</span></button>
+        <button id="helpNavigation" class="nav-item" data-view="help" type="button" aria-current="false"><span class="material-symbols-outlined" aria-hidden="true">help</span><span>Ayuda</span></button>
       </nav>
-      <div class="theme-selector" role="group" aria-label="Seleccionar tema visual">
-        <button type="button" data-theme-btn="light" title="Tema claro" aria-label="Tema claro" aria-pressed="true">☀️</button>
-        <button type="button" data-theme-btn="dark" title="Tema oscuro" aria-label="Tema oscuro" aria-pressed="false">🌙</button>
-        <button type="button" data-theme-btn="cobalt" title="Tema Cobalt" aria-label="Tema Cobalt" aria-pressed="false">💎</button>
+      <div class="sidebar-footer">
+        <div class="theme-selector" role="group" aria-label="Seleccionar tema visual">
+          <button type="button" data-theme-btn="light" title="Claro" aria-label="Tema claro" aria-pressed="true">☀️</button>
+          <button type="button" data-theme-btn="dark" title="Oscuro" aria-label="Tema oscuro" aria-pressed="false">🌙</button>
+          <button type="button" data-theme-btn="ubuntu" title="Ubuntu" aria-label="Tema Ubuntu" aria-pressed="false">🟠</button>
+        </div>
+        <div class="topbar-meta" aria-live="polite">
+          <span id="apiIndicator" class="api-indicator" aria-hidden="true"></span>
+          <span id="apiStatus">API lista para conectar</span>
+        </div>
       </div>
-      <div class="topbar-meta" aria-live="polite">
-        <span id="apiIndicator" class="api-indicator" aria-hidden="true"></span>
-        <span id="apiStatus">API lista para conectar</span>
-      </div>
-    </div>
-  </header>
-
-  <main class="page-shell container">
+    </aside>
+    <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Cerrar menú lateral" aria-hidden="true" tabindex="-1"></button>
+    <main class="main-content page-shell container">
+      <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span>
+      </button>
     <div id="homeView">
     <section class="hero" aria-labelledby="pageTitle">
       <p class="eyebrow">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Plataforma de clasificación
       </p>
-      <h1 id="pageTitle">Conoce mejor tus equipos médicos</h1>
+      <h1 id="pageTitle">CLASIFICADOR DE EQUIPOS MÉDICOS</h1>
       <p class="hero-copy">Obtén una categoría, una referencia EMDN y una evaluación de criticidad en segundos. Ingresa los datos del equipo para comenzar.</p>
     </section>
 
@@ -759,9 +766,7 @@
       <h3>Top 10 equipos más críticos</h3>
       <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Equipo</th><th>Categoría</th><th>IC</th><th>Nivel</th><th>MTBF</th><th>Origen</th></tr></thead><tbody id="criticalityTopTable"></tbody></table></div>
       </section>
-    </div>
     </section>
-    </div>
     <section id="labelsView" class="labels-view" aria-labelledby="labelsTitle" hidden>
       <div class="hero">
         <p class="eyebrow">Identificación física</p>
@@ -899,7 +904,9 @@
         </section>
       </div>
     </section>
-  </main>
+      <footer class="page-footer">Herramienta de apoyo a la gestión de tecnología médica · Verifica toda recomendación antes de tomar decisiones clínicas.</footer>
+    </main>
+  </div>
   <dialog id="correctionDialog" class="correction-dialog" aria-labelledby="correctionTitle">
     <form id="correctionForm" class="dialog-content">
       <div class="dialog-heading">
@@ -947,8 +954,6 @@
       </div>
     </form>
   </dialog>
-  <footer class="page-shell">Herramienta de apoyo a la gestión de tecnología médica · Verifica toda recomendación antes de tomar decisiones clínicas.</footer>
-
   <script>
     (() => {
       "use strict";
@@ -978,6 +983,9 @@
       const labelsNavigation = byId("labelsNavigation");
       const adminNavigation = byId("adminNavigation");
       const helpNavigation = byId("helpNavigation");
+      const appLayout = byId("appLayout");
+      const sidebarToggle = byId("sidebarToggle");
+      const sidebarBackdrop = byId("sidebarBackdrop");
       const correctionDialog = byId("correctionDialog");
       const correctionForm = byId("correctionForm");
       const correctionError = byId("correctionError");
@@ -1000,7 +1008,7 @@
       let currentClassification;
       let emdnSearchTimer;
       let emdnSearchController;
-      const availableThemes = ["light", "dark", "cobalt"];
+      const availableThemes = ["light", "dark", "ubuntu"];
       const themeButtons = [...document.querySelectorAll("[data-theme-btn]")];
 
       function getThemeColor(token) {
@@ -1083,9 +1091,27 @@
         Object.entries(views).forEach(([name, element]) => {
           element.hidden = name !== view;
           navigation[name].setAttribute("aria-current", name === view ? "page" : "false");
+          navigation[name].classList.toggle("active", name === view);
         });
+        setSidebarOpen(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
+
+      function setSidebarOpen(isOpen) {
+        appLayout.classList.toggle("sidebar-open", isOpen);
+        sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+        sidebarToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
+        sidebarBackdrop.setAttribute("aria-hidden", String(!isOpen));
+        sidebarBackdrop.tabIndex = isOpen ? 0 : -1;
+      }
+
+      sidebarToggle.addEventListener("click", () => {
+        setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+      });
+      sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setSidebarOpen(false);
+      });
 
       homeNavigation.addEventListener("click", () => showPageView("home"));
       historyNavigation.addEventListener("click", () => showPageView("history"));

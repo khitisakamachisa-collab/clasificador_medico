@@ -38,7 +38,8 @@ def test_static_assets_are_served_locally(client):
     assert b"--color-bg: #0f172a" in hallmark_css.content
     assert b':root[data-theme="light"]' in hallmark_css.content
     assert b':root[data-theme="dark"]' in hallmark_css.content
-    assert b':root[data-theme="cobalt"]' in hallmark_css.content
+    assert b':root[data-theme="ubuntu"]' in hallmark_css.content
+    assert b".sidebar-nav" in hallmark_css.content
     assert b"Chart.js v4.4.7" in chart_js.content[:512]
     assert chart_js.content.startswith(b"/**")
     assert icon_font.content.startswith(b"wOF2")
